@@ -126,6 +126,15 @@ pub struct AppConfig {
     pub enable_sound: bool,
     pub enable_keyboard_sound: bool, // Enable/disable keyboard sounds specifically
     pub enable_mouse_sound: bool, // Enable/disable mouse sounds specifically
+    // Tone pad: the two axes of the keyboard sound shaper (see
+    // `libs::audio::tone`). Both are -1.0..=1.0, 0.0 = the recording untouched.
+    // `tone_pad_x`: -1.0 = thocky (lower, darker), +1.0 = clacky (higher, brighter).
+    // `tone_pad_y`: -1.0 = light (thin), +1.0 = heavy (more low-end body).
+    pub tone_pad_x: f32,
+    pub tone_pad_y: f32,
+    /// Pan keyboard sounds left/right by where the key sits on the keyboard.
+    /// Mouse sounds have no position and stay centred.
+    pub stereo_pan: bool,
     // Soundpack library state
     //
     // Both live here rather than in `SoundpackMetadata` because
@@ -335,6 +344,9 @@ impl AppConfig {
             && self.enable_sound == other.enable_sound
             && self.enable_keyboard_sound == other.enable_keyboard_sound
             && self.enable_mouse_sound == other.enable_mouse_sound
+            && self.tone_pad_x == other.tone_pad_x
+            && self.tone_pad_y == other.tone_pad_y
+            && self.stereo_pan == other.stereo_pan
             && self.selected_audio_device == other.selected_audio_device
             && self.soundpack_added_at == other.soundpack_added_at
             && self.soundpacks_seen == other.soundpacks_seen
@@ -523,6 +535,9 @@ impl Default for AppConfig {
             enable_sound: true,
             enable_keyboard_sound: true, // Default keyboard sounds enabled
             enable_mouse_sound: true, // Default mouse sounds enabled
+            tone_pad_x: 0.0, // Neutral: the recording plays as it is
+            tone_pad_y: 0.0,
+            stereo_pan: true, // Keys sound from where they sit on the board
             soundpack_added_at: HashMap::new(),
             soundpacks_seen: Vec::new(),
             pinned_soundpacks: Vec::new(),

@@ -6,6 +6,7 @@ use std::sync::{ Arc, OnceLock };
 use std::time::{ Duration, Instant };
 
 use crate::libs::device_manager::DeviceManager;
+use super::tone::{ self, ToneFx };
 
 const FADE_IN_MS: f32 = 2.0;
 const FADE_OUT_MS: f32 = 5.0;
@@ -40,6 +41,17 @@ pub enum AudioCommand {
     SetSoundEnabled(bool),
     SetKeyboardSoundEnabled(bool),
     SetMouseSoundEnabled(bool),
+    /// Tone pad position; both axes are -1.0..=1.0, 0.0 = the recording as it
+    /// is (see `super::tone`).
+    SetTonePad {
+        x: f32,
+        y: f32,
+    },
+    /// Pan keyboard sounds left/right by where the key sits on the keyboard.
+    SetStereoPan(bool),
+    /// Play one keystroke right now, so the tone pad can be heard while it is
+    /// being dragged.
+    PreviewKey,
     /// Sent by the microphone watcher (`libs::mic_activity`). Runtime only,
     /// separate from `SetSoundEnabled`, so the user's own mute survives a call.
     SetMicMuted(bool),
@@ -219,6 +231,11 @@ pub(super) struct EngineState {
     mic_muted: bool,
     keyboard_sound_enabled: bool,
     mouse_sound_enabled: bool,
+    /// Tone pad axes (-1.0..=1.0 each) and the stereo pan switch, cached here
+    /// like the mute flags so a keystroke does not read the config.
+    tone_pad_x: f32,
+    tone_pad_y: f32,
+    stereo_pan: bool,
 }
 
 /// A stream `open_stream` opened, with what it was opened on.
@@ -316,6 +333,19 @@ impl EngineState {
             mic_muted: false,
             keyboard_sound_enabled: config.enable_keyboard_sound,
             mouse_sound_enabled: config.enable_mouse_sound,
+            tone_pad_x: config.tone_pad_x,
+            tone_pad_y: config.tone_pad_y,
+            stereo_pan: config.stereo_pan,
+        }
+    }
+
+    /// The tone pad and the key's place on the board, as the segment shaper
+    /// wants them.
+    fn keyboard_fx(&self, code: &str) -> ToneFx {
+        ToneFx {
+            x: self.tone_pad_x,
+            y: self.tone_pad_y,
+            pan: if self.stereo_pan { tone::key_pan(code) } else { 0.0 },
         }
     }
 
@@ -327,6 +357,7 @@ impl EngineState {
             return;
         }
         if let Some((start, end)) = lookup_timing(&self.key_map, code, down) {
+            let fx = self.keyboard_fx(code);
             play_segment(
                 &self.stream_handle,
                 &self.keyboard_samples,
@@ -334,7 +365,27 @@ impl EngineState {
                 start,
                 end,
                 self.volume,
-                &mut self.key_sinks
+                &mut self.key_sinks,
+                fx
+            );
+        }
+    }
+
+    /// Plays one keydown right now: the tone pad's preview after a drag. It
+    /// deliberately ignores the mute flags - a silent preview would make the
+    /// pad look broken, and the user asked for it by releasing the pad.
+    fn preview_key(&mut self) {
+        if let Some((start, end)) = lookup_timing(&self.key_map, "KeyA", true) {
+            let fx = self.keyboard_fx("KeyA");
+            play_segment(
+                &self.stream_handle,
+                &self.keyboard_samples,
+                "KeyA",
+                start,
+                end,
+                self.volume,
+                &mut self.key_sinks,
+                fx
             );
         }
     }
@@ -361,7 +412,8 @@ impl EngineState {
                 start,
                 end,
                 self.mouse_volume,
-                &mut self.mouse_sinks
+                &mut self.mouse_sinks,
+                ToneFx::default()
             );
         }
     }
@@ -494,7 +546,8 @@ fn play_segment(
     start_ms: f32,
     end_ms: f32,
     volume: f32,
-    sinks: &mut Vec<Sink>
+    sinks: &mut Vec<Sink>,
+    fx: ToneFx
 ) {
     let Some((samples_arc, channels, sample_rate)) = samples else {
         return;
@@ -525,9 +578,23 @@ fn play_segment(
         return;
     }
 
-    let mut segment_samples = samples[start_sample..end_sample].to_vec();
-    apply_fade(&mut segment_samples, channels, sample_rate);
-    let (sink, queue) = prepare_segment_sink(segment_samples, channels, sample_rate, volume);
+    let segment_samples = samples[start_sample..end_sample].to_vec();
+    // The tone pad and pan run before the fade, so the fade's first and last
+    // frames still land on the very edges of whatever comes out. Panning a
+    // mono segment returns stereo, and the fade and sink must agree with it.
+    let (mut segment_samples, play_channels) = tone::shape_segment(
+        segment_samples,
+        channels,
+        sample_rate,
+        fx
+    );
+    apply_fade(&mut segment_samples, play_channels, sample_rate);
+    let (sink, queue) = prepare_segment_sink(
+        segment_samples,
+        play_channels,
+        sample_rate,
+        volume
+    );
     if stream_handle.play_raw(queue).is_ok() {
         manage_active_sinks(sinks, MAX_VOICES);
         sinks.push(sink);
@@ -705,6 +772,16 @@ fn handle_command(state: &mut EngineState, event_tx: &Sender<UiEvent>, command: 
         }
         AudioCommand::SetMicMuted(muted) => {
             state.mic_muted = muted;
+        }
+        AudioCommand::SetTonePad { x, y } => {
+            state.tone_pad_x = x.clamp(-1.0, 1.0);
+            state.tone_pad_y = y.clamp(-1.0, 1.0);
+        }
+        AudioCommand::SetStereoPan(enabled) => {
+            state.stereo_pan = enabled;
+        }
+        AudioCommand::PreviewKey => {
+            state.preview_key();
         }
         AudioCommand::LoadKeyboardPack { soundpack_id, update_cache_on_error } => {
             let result = crate::libs::trace::time(
