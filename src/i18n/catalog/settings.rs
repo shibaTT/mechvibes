@@ -63,6 +63,18 @@ zone! {
         on_screen_keys_description: "Also play keys typed on an on-screen keyboard or sent by apps like AutoHotkey. Leave it off if you type with Telex or another input method that corrects words as you type.", "同时为屏幕键盘或 AutoHotkey 等应用发送的按键播放声音。如果你使用 Telex 等会在输入时纠正词语的输入法，请保持关闭。", "Reproduce también las teclas escritas en un teclado en pantalla o enviadas por apps como AutoHotkey. Déjalo apagado si escribes con Telex u otro método de entrada que corrige palabras mientras escribes.",
         devices_hint: "Device changes apply immediately — no restart needed. If audio ever stops working (e.g. after unplugging a device), restarting the app can help.", "设备更改会立即生效，无需重启。如果音频停止工作（例如拔掉设备后），重启应用可能有帮助。", "Los cambios de dispositivo se aplican al instante — no hace falta reiniciar. Si el audio deja de funcionar (p. ej. tras desconectar un dispositivo), reiniciar la app puede ayudar.",
 
+        // ----- Tone section: the tone pad and the key-position pan -----
+        section_tone: "Tone", "音色", "Tono",
+        tone_pad_title: "Tone pad", "音色调节板", "Ajuste de tono",
+        tone_pad_description: "Drag the dot to shape every keystroke. Left is deeper and darker (thocky), right is higher and brighter (clacky); up keeps it light, down adds low-end body.", "拖动圆点调整每个按键的音色。向左更低沉稳闷（thocky），向右更高更清脆（clacky）；向上更轻盈，向下更厚重。", "Arrastra el punto para dar forma a cada pulsación. A la izquierda suena más grave y oscuro (thocky), a la derecha más agudo y brillante (clacky); hacia arriba más ligero, hacia abajo más cuerpo.",
+        tone_pad_thocky: "Thocky", "低沉", "Grave",
+        tone_pad_clacky: "Clacky", "清脆", "Agudo",
+        tone_pad_light: "Light", "轻盈", "Ligero",
+        tone_pad_heavy: "Heavy", "厚重", "Contundente",
+        tone_pad_reset: "Reset", "重置", "Restablecer",
+        stereo_pan_title: "Pan by key position", "按按键位置左右声像", "Panorámica según la tecla",
+        stereo_pan_description: "Keys on the left of the keyboard sound from the left and keys on the right from the right. Mouse sounds stay centred.", "键盘左侧的按键声音偏左，右侧的按键偏右。鼠标声音保持在中间。", "Las teclas de la izquierda suenan por la izquierda y las de la derecha por la derecha. El ratón suena centrado.",
+
         // ----- Updates -----
         updates_silent_hint: "Update checking runs every 24 hours. Nothing is downloaded until you choose to install.", "每 24 小时检查一次更新。在你选择安装之前不会下载任何内容。", "La búsqueda de actualizaciones se ejecuta cada 24 horas. No se descarga nada hasta que elijas instalarlo.",
         updates_manual_hint: "Update checking runs every 24 hours in the background. Updates are installed manually from the releases page.", "每 24 小时在后台检查一次更新。更新需从发布页面手动安装。", "La búsqueda de actualizaciones se ejecuta cada 24 horas en segundo plano. Las actualizaciones se instalan a mano desde la página de versiones.",

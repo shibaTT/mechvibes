@@ -9,6 +9,7 @@ pub mod pages;
 pub mod soundpack_selector;
 pub mod theme_share;
 pub mod titlebar;
+pub mod tone_pad;
 pub mod ui;
 pub mod update_button;
 pub mod volume_slider;

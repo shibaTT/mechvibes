@@ -168,4 +168,21 @@ impl AudioContext {
         });
         self.send(AudioCommand::SetMouseSoundEnabled(enabled));
     }
+
+    /// Turns the key-position stereo pan on or off and remembers the choice.
+    pub fn set_stereo_pan(&self, enabled: bool) {
+        persist(|config| {
+            config.stereo_pan = enabled;
+        });
+        self.send(AudioCommand::SetStereoPan(enabled));
+    }
+
+    /// Plays one keystroke now so the tone pad can be heard without leaving
+    /// Settings and typing. The pad itself is moved with
+    /// `AudioCommand::SetTonePad` on every pointer move and only persisted once
+    /// the drag ends - a config write per move would rewrite the file dozens of
+    /// times a second.
+    pub fn preview_key(&self) {
+        self.send(AudioCommand::PreviewKey);
+    }
 }

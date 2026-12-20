@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Tone pad.** Settings > Tone has a two-axis pad that shapes every keystroke: left is deeper and darker (thocky), right is higher and brighter (clacky), and the vertical axis adds or takes away low-end body. The dot is previewed on release, and the position is saved with the rest of your settings.
+- **Pan by key position.** Keys sound from the left or right of the stereo field according to where they sit on the keyboard, and mouse sounds stay centred. It is on by default and can be turned off in Settings > Tone.
+
 ## [3.5.13] - 2026-12-19
 
 ### Changed

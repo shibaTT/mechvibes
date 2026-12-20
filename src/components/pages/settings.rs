@@ -1,4 +1,5 @@
 use crate::components::customize::look_editor::{ use_look_editor, Card };
+use crate::components::tone_pad::TonePad;
 use crate::components::ui::{ Collapse, PageHeader, Toggler };
 use crate::components::device_selector::AudioOutputSelector;
 use crate::i18n::{ Language, use_strings };
@@ -91,6 +92,7 @@ pub fn SettingsPage() -> Element {
     let mute_while_mic_in_use = use_memo(move || config().mute_while_mic_in_use);
     let mute_mood_with_sounds = use_memo(move || config().mute_mood_with_sounds);
     let enable_telemetry = use_memo(move || config().enable_telemetry);
+    let stereo_pan = use_memo(move || config().stereo_pan);
     let auto_update_config = use_memo(move || config().auto_update.clone());
 
     // Update states
@@ -380,6 +382,38 @@ pub fn SettingsPage() -> Element {
                       }
                     }
                   }
+                }
+              }
+            },
+          }
+          // Tone Section
+          Collapse {
+            title: strings.settings.section_tone.to_string(),
+            group_name: "setting-accordion".to_string(),
+            content_class: "collapse-content text-sm",
+            children: rsx! {
+              div { class: "{crate::utils::spacing::SECTION_SPACING_LG}",
+                TonePad {}
+                Toggler {
+                  title: strings.settings.stereo_pan_title.to_string(),
+                  description: Some(strings.settings.stereo_pan_description.to_string()),
+                  checked: stereo_pan(),
+                  on_change: {
+                      let audio_ctx = audio_ctx.clone();
+                      let update_config = update_config.clone();
+                      move |new_value: bool| {
+                          // set_stereo_pan persists the flag and tells the
+                          // engine; update_config then republishes the saved
+                          // config into this scope's signal so the toggle
+                          // re-renders at once.
+                          audio_ctx.set_stereo_pan(new_value);
+                          update_config(
+                              Box::new(move |config| {
+                                  config.stereo_pan = new_value;
+                              }),
+                          );
+                      }
+                  },
                 }
               }
             },
